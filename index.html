@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dependency Map — Money, Company, Human Life & Health</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --money: #f5c518;
+    --company: #4fc3f7;
+    --human: #ff6b9d;
+    --health: #56d364;
+    --law: #c084fc;
+    --text: #e8e8f0;
+    --muted: #6e6e8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,195,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,195,247,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 50px;
+    animation: fadeDown 0.8s ease both;
+  }
+  .header .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--money);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 7vw, 72px);
+    letter-spacing: 2px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--money), var(--company), var(--human), var(--health));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 40px;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAP CONTAINER */
+  .map-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    animation: fadeUp 0.9s 0.3s ease both;
+  }
+
+  svg.map {
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* NODE STYLES */
+  .node-group { cursor: pointer; }
+  .node-group:hover .node-ring { opacity: 1; transform: scale(1.08); }
+
+  .node-core {
+    transition: transform 0.3s ease;
+    filter: drop-shadow(0 0 18px currentColor);
+  }
+  .node-group:hover .node-core {
+    transform: scale(1.1);
+  }
+
+  .node-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    fill: white;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+  .node-sublabel {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    fill: rgba(255,255,255,0.55);
+    text-anchor: middle;
+    pointer-events: none;
+    letter-spacing: 0.5px;
+  }
+
+  /* EDGE ANIMATIONS */
+  .edge {
+    fill: none;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+  .edge-anim {
+    stroke-dasharray: 8 6;
+    animation: dashFlow 2s linear infinite;
+  }
+  .edge-anim-rev {
+    stroke-dasharray: 8 6;
+    animation: dashFlowRev 2s linear infinite;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -56; }
+  }
+  @keyframes dashFlowRev {
+    to { stroke-dashoffset: 56; }
+  }
+
+  /* FLOATING DETAIL CARDS */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 50px;
+    animation: fadeUp 1s 0.5s ease both;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .card.money::before { background: var(--money); }
+  .card.company::before { background: var(--company); }
+  .card.human::before { background: var(--human); }
+  .card.health::before { background: var(--health); }
+  .card.law::before { background: var(--law); }
+  .card:hover { border-color: rgba(255,255,255,0.1); }
+
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .card.money .card-title { color: var(--money); }
+  .card.company .card-title { color: var(--company); }
+  .card.human .card-title { color: var(--human); }
+  .card.health .card-title { color: var(--health); }
+  .card.law .card-title { color: var(--law); }
+
+  .card-items {
+    list-style: none;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 2;
+  }
+  .card-items li::before {
+    content: '→ ';
+    color: rgba(255,255,255,0.2);
+  }
+
+  /* FLOW SECTION */
+  .flow-section {
+    margin-top: 50px;
+    animation: fadeUp 1s 0.7s ease both;
+  }
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .flow-node {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .flow-arrow {
+    font-size: 18px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .fn-money { background: rgba(245,197,24,0.12); color: var(--money); border: 1px solid rgba(245,197,24,0.25); }
+  .fn-company { background: rgba(79,195,247,0.12); color: var(--company); border: 1px solid rgba(79,195,247,0.25); }
+  .fn-human { background: rgba(255,107,157,0.12); color: var(--human); border: 1px solid rgba(255,107,157,0.25); }
+  .fn-health { background: rgba(86,211,100,0.12); color: var(--health); border: 1px solid rgba(86,211,100,0.25); }
+  .fn-law { background: rgba(192,132,252,0.12); color: var(--law); border: 1px solid rgba(192,132,252,0.25); }
+
+  /* PULSE RINGS ON NODES */
+  .pulse-ring {
+    animation: pulseRing 2.5s ease-out infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  @keyframes pulseRing {
+    0% { opacity: 0.5; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.4); }
+  }
+
+  /* PAGE ANIMATIONS */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* TOOLTIP */
+  #tooltip {
+    position: fixed;
+    background: #1a1a2e;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 999;
+    max-width: 200px;
+    line-height: 1.7;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    animation: fadeUp 1s 0.9s ease both;
+  }
+</style>
+</head>
+<body>
+
+<div id="tooltip"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="tag">Dependency Map · System Analysis</div>
+    <h1>Money · Company · Human Life · Health</h1>
+    <p>How financial systems, corporations, lifestyle and wellbeing are interconnected</p>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="dot" style="background:var(--money)"></div> Money / Finance</div>
+    <div class="legend-item"><div class="dot" style="background:var(--company)"></div> Company / Corporation</div>
+    <div class="legend-item"><div class="dot" style="background:var(--human)"></div> Human Lifestyle</div>
+    <div class="legend-item"><div class="dot" style="background:var(--health)"></div> Health</div>
+    <div class="legend-item"><div class="dot" style="background:var(--law)"></div> Law / Management</div>
+  </div>
+
+  <!-- SVG DEPENDENCY MAP -->
+  <div class="map-wrapper">
+    <svg class="map" viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- GLOW FILTERS -->
+        <filter id="glow-money"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-company"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-human"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-health"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-law"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+
+        <!-- ARROWHEADS -->
+        <marker id="arr-money" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#f5c518" opacity="0.8"/>
+        </marker>
+        <marker id="arr-company" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#4fc3f7" opacity="0.8"/>
+        </marker>
+        <marker id="arr-human" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#ff6b9d" opacity="0.8"/>
+        </marker>
+        <marker id="arr-health" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#56d364" opacity="0.8"/>
+        </marker>
+        <marker id="arr-law" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#c084fc" opacity="0.8"/>
+        </marker>
+
+        <!-- GRADIENTS -->
+        <linearGradient id="grad-mc" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#f5c518;stop-opacity:0.7"/>
+          <stop offset="100%" style="stop-color:#4fc3f7;stop-opacity:0.7"/>
+        </linearGradient>
+        <linearGradient id="grad-mh" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#f5c518;stop-opacity:0.7"/>
+          <stop offset="100%" style="stop-color:#ff6b9d;stop-opacity:0.7"/>
+        </linearGradient>
+        <linearGradient id="grad-hl" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#ff6b9d;stop-opacity:0.7"/>
+          <stop offset="100%" style="stop-color:#56d364;stop-opacity:0.7"/>
+        </linearGradient>
+        <linearGradient id="grad-cl" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#4fc3f7;stop-opacity:0.7"/>
+          <stop offset="100%" style="stop-color:#c084fc;stop-opacity:0.7"/>
+        </linearGradient>
+        <linearGradient id="grad-lh" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#c084fc;stop-opacity:0.7"/>
+          <stop offset="100%" style="stop-color:#56d364;stop-opacity:0.7"/>
+        </linearGradient>
+      </defs>
+
+      <!-- ===== EDGES (CONNECTIONS) ===== -->
+
+      <!-- MONEY → COMPANY (bidirectional) -->
+      <path class="edge edge-anim" d="M 450,115 C 530,115 580,175 620,200"
+        stroke="url(#grad-mc)" stroke-width="2.5" marker-end="url(#arr-company)"/>
+      <path class="edge edge-anim-rev" d="M 615,205 C 570,170 520,130 455,120"
+        stroke="url(#grad-mc)" stroke-width="1.5" marker-end="url(#arr-money)" opacity="0.4"/>
+
+      <!-- MONEY → HUMAN LIFESTYLE -->
+      <path class="edge edge-anim" d="M 340,130 C 260,160 210,220 195,280"
+        stroke="url(#grad-mh)" stroke-width="2.5" marker-end="url(#arr-human)"/>
+      <path class="edge edge-anim-rev" d="M 195,285 C 215,225 270,165 345,138"
+        stroke="url(#grad-mh)" stroke-width="1.5" marker-end="url(#arr-money)" opacity="0.4"/>
+
+      <!-- COMPANY → LAW -->
+      <path class="edge edge-anim" d="M 660,240 C 700,300 700,360 680,400"
+        stroke="url(#grad-cl)" stroke-width="2.5" marker-end="url(#arr-law)"/>
+
+      <!-- COMPANY → HUMAN LIFESTYLE -->
+      <path class="edge edge-anim" d="M 610,250 C 520,310 380,330 280,330"
+        stroke="url(#grad-mc)" stroke-width="2" marker-end="url(#arr-human)" opacity="0.5"/>
+
+      <!-- HUMAN LIFESTYLE → HEALTH -->
+      <path class="edge edge-anim" d="M 230,360 C 280,400 350,420 420,420"
+        stroke="url(#grad-hl)" stroke-width="2.5" marker-end="url(#arr-health)"/>
+      <path class="edge edge-anim-rev" d="M 420,415 C 360,415 295,395 240,360"
+        stroke="url(#grad-hl)" stroke-width="1.5" marker-end="url(#arr-human)" opacity="0.4"/>
+
+      <!-- LAW → HEALTH -->
+      <path class="edge edge-anim" d="M 660,415 C 620,415 570,420 510,420"
+        stroke="url(#grad-lh)" stroke-width="2.5" marker-end="url(#arr-health)"/>
+
+      <!-- LAW → COMPANY (regulatory) -->
+      <path class="edge edge-anim-rev" d="M 680,395 C 690,340 680,280 668,245"
+        stroke="url(#grad-cl)" stroke-width="1.5" marker-end="url(#arr-company)" opacity="0.4"/>
+
+      <!-- MONEY → HEALTH -->
+      <path class="edge edge-anim" d="M 430,145 C 440,250 450,320 455,400"
+        stroke="url(#grad-mh)" stroke-width="1.5" stroke-dasharray="5 8" opacity="0.35" marker-end="url(#arr-health)"/>
+
+      <!-- ===== EDGE LABELS ===== -->
+      <text x="545" y="152" font-family="DM Sans" font-size="10" fill="#f5c518" opacity="0.8" transform="rotate(-10,545,152)">Funds / Revenue</text>
+      <text x="255" y="205" font-family="DM Sans" font-size="10" fill="#ff6b9d" opacity="0.8" transform="rotate(60,255,205)">Wages / Services</text>
+      <text x="680" y="315" font-family="DM Sans" font-size="10" fill="#c084fc" opacity="0.8" transform="rotate(80,680,315)">Regulation</text>
+      <text x="320" y="370" font-family="DM Sans" font-size="10" fill="#56d364" opacity="0.8">Lifestyle → Wellbeing</text>
+      <text x="560" y="432" font-family="DM Sans" font-size="10" fill="#c084fc" opacity="0.8">Policy → Healthcare</text>
+
+      <!-- ===== NODES ===== -->
+
+      <!-- NODE: MONEY (center-top) -->
+      <g class="node-group" transform="translate(450,100)"
+         data-info="💰 Money is the root driver: funds companies, dictates lifestyle choices, and determines access to healthcare.">
+        <circle class="pulse-ring" r="58" fill="none" stroke="#f5c518" stroke-width="1.5" opacity="0.3"/>
+        <circle r="48" fill="#1a1500" stroke="#f5c518" stroke-width="2.5" class="node-core" style="color:#f5c518" filter="url(#glow-money)"/>
+        <text class="node-label" style="font-size:15px">MONEY</text>
+        <text class="node-sublabel" y="18">Capital &amp; Finance</text>
+      </g>
+
+      <!-- NODE: COMPANY (right) -->
+      <g class="node-group" transform="translate(650,225)"
+         data-info="🏢 Companies generate revenue from money, employ humans, follow laws, and produce goods/services that affect health.">
+        <circle class="pulse-ring" r="56" fill="none" stroke="#4fc3f7" stroke-width="1.5" opacity="0.3" style="animation-delay:0.5s"/>
+        <circle r="46" fill="#001520" stroke="#4fc3f7" stroke-width="2.5" class="node-core" style="color:#4fc3f7" filter="url(#glow-company)"/>
+        <text class="node-label" style="font-size:15px">COMPANY</text>
+        <text class="node-sublabel" y="18">Corporation</text>
+      </g>
+
+      <!-- NODE: HUMAN LIFESTYLE (left) -->
+      <g class="node-group" transform="translate(195,320)"
+         data-info="🧑 Human lifestyle is shaped by income (money), jobs (company), cultural norms, and directly impacts physical health.">
+        <circle class="pulse-ring" r="54" fill="none" stroke="#ff6b9d" stroke-width="1.5" opacity="0.3" style="animation-delay:1s"/>
+        <circle r="44" fill="#1a0010" stroke="#ff6b9d" stroke-width="2.5" class="node-core" style="color:#ff6b9d" filter="url(#glow-human)"/>
+        <text class="node-label" style="font-size:12px">LIFESTYLE</text>
+        <text class="node-sublabel" y="18">Human Life</text>
+      </g>
+
+      <!-- NODE: HEALTH (bottom-center) -->
+      <g class="node-group" transform="translate(460,420)"
+         data-info="🫀 Health is the outcome of lifestyle, available healthcare (money), company work conditions, and legal health policies.">
+        <circle class="pulse-ring" r="54" fill="none" stroke="#56d364" stroke-width="1.5" opacity="0.3" style="animation-delay:1.5s"/>
+        <circle r="44" fill="#001508" stroke="#56d364" stroke-width="2.5" class="node-core" style="color:#56d364" filter="url(#glow-health)"/>
+        <text class="node-label" style="font-size:15px">HEALTH</text>
+        <text class="node-sublabel" y="18">Wellbeing</text>
+      </g>
+
+      <!-- NODE: LAW / MANAGEMENT (right-bottom) -->
+      <g class="node-group" transform="translate(680,415)"
+         data-info="⚖️ Laws regulate companies, protect workers, set healthcare policy, and ultimately govern how money flows through the system.">
+        <circle class="pulse-ring" r="52" fill="none" stroke="#c084fc" stroke-width="1.5" opacity="0.3" style="animation-delay:2s"/>
+        <circle r="42" fill="#0f0015" stroke="#c084fc" stroke-width="2.5" class="node-core" style="color:#c084fc" filter="url(#glow-law)"/>
+        <text class="node-label" style="font-size:13px">LAW &amp; MGT</text>
+        <text class="node-sublabel" y="18">Regulation</text>
+      </g>
+
+      <!-- MINI SATELLITE NODES -->
+      <!-- Around Money -->
+      <g transform="translate(340,55)">
+        <circle r="20" fill="#120e00" stroke="#f5c518" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="8" fill="#f5c518" text-anchor="middle" dominant-baseline="central">Tax</text>
+      </g>
+      <line x1="355" y1="65" x2="408" y2="85" stroke="#f5c518" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <g transform="translate(560,55)">
+        <circle r="20" fill="#120e00" stroke="#f5c518" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="8" fill="#f5c518" text-anchor="middle" dominant-baseline="central">Invest</text>
+      </g>
+      <line x1="545" y1="65" x2="492" y2="85" stroke="#f5c518" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <!-- Around Company -->
+      <g transform="translate(780,180)">
+        <circle r="22" fill="#001520" stroke="#4fc3f7" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="8" fill="#4fc3f7" text-anchor="middle" dominant-baseline="central">Jobs</text>
+      </g>
+      <line x1="758" y1="190" x2="697" y2="210" stroke="#4fc3f7" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <g transform="translate(800,265)">
+        <circle r="22" fill="#001520" stroke="#4fc3f7" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="8" fill="#4fc3f7" text-anchor="middle" dominant-baseline="central">Market</text>
+      </g>
+      <line x1="778" y1="268" x2="697" y2="240" stroke="#4fc3f7" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <!-- Around Lifestyle -->
+      <g transform="translate(60,270)">
+        <circle r="22" fill="#1a0010" stroke="#ff6b9d" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="7.5" fill="#ff6b9d" text-anchor="middle" dominant-baseline="central">Food</text>
+      </g>
+      <line x1="82" y1="278" x2="152" y2="305" stroke="#ff6b9d" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <g transform="translate(55,350)">
+        <circle r="22" fill="#1a0010" stroke="#ff6b9d" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="7.5" fill="#ff6b9d" text-anchor="middle" dominant-baseline="central">Sleep</text>
+      </g>
+      <line x1="77" y1="350" x2="152" y2="330" stroke="#ff6b9d" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <!-- Around Health -->
+      <g transform="translate(370,490)">
+        <circle r="22" fill="#001508" stroke="#56d364" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="7.5" fill="#56d364" text-anchor="middle" dominant-baseline="central">Diet</text>
+      </g>
+      <line x1="385" y1="468" x2="430" y2="462" stroke="#56d364" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+      <g transform="translate(540,490)">
+        <circle r="22" fill="#001508" stroke="#56d364" stroke-width="1.5" opacity="0.7"/>
+        <text font-family="DM Sans" font-size="7.5" fill="#56d364" text-anchor="middle" dominant-baseline="central">Medical</text>
+      </g>
+      <line x1="532" y1="468" x2="487" y2="462" stroke="#56d364" stroke-width="1" opacity="0.3" stroke-dasharray="4 4"/>
+
+    </svg>
+  </div>
+
+  <!-- DETAIL CARDS -->
+  <div class="cards-grid">
+    <div class="card money">
+      <div class="card-icon">💰</div>
+      <div class="card-title">Money / Finance</div>
+      <ul class="card-items">
+        <li>Funds companies & startups</li>
+        <li>Determines lifestyle level</li>
+        <li>Controls healthcare access</li>
+        <li>Taxes fund public services</li>
+        <li>Investment drives growth</li>
+      </ul>
+    </div>
+    <div class="card company">
+      <div class="card-icon">🏢</div>
+      <div class="card-title">Company / Corp</div>
+      <ul class="card-items">
+        <li>Pays wages to humans</li>
+        <li>Creates products & services</li>
+        <li>Subject to law & regulation</li>
+        <li>Influences consumer habits</li>
+        <li>Drives economic growth</li>
+      </ul>
+    </div>
+    <div class="card human">
+      <div class="card-icon">🧑</div>
+      <div class="card-title">Human Lifestyle</div>
+      <ul class="card-items">
+        <li>Income shapes lifestyle</li>
+        <li>Work-life balance matters</li>
+        <li>Spending drives companies</li>
+        <li>Habits affect health outcomes</li>
+        <li>Social behavior influences all</li>
+      </ul>
+    </div>
+    <div class="card health">
+      <div class="card-icon">🫀</div>
+      <div class="card-title">Health</div>
+      <ul class="card-items">
+        <li>Money = healthcare access</li>
+        <li>Work stress impacts body</li>
+        <li>Lifestyle = health outcome</li>
+        <li>Laws protect worker health</li>
+        <li>Healthy = productive = $</li>
+      </ul>
+    </div>
+    <div class="card law">
+      <div class="card-icon">⚖️</div>
+      <div class="card-title">Law & Management</div>
+      <ul class="card-items">
+        <li>Regulates corporations</li>
+        <li>Protects worker rights</li>
+        <li>Controls financial systems</li>
+        <li>Sets healthcare policy</li>
+        <li>Balances all four forces</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FLOW CHAINS -->
+  <div class="flow-section">
+    <div class="section-title">Dependency Flow Chains</div>
+
+    <div class="flow-row">
+      <div class="flow-node fn-money">💰 Money</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-company">🏢 Funds Company</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-company">Jobs Created</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-human">🧑 Human Income</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-health">🫀 Health Access</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-node fn-company">🏢 Company</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-law">⚖️ Regulated by Law</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-health">Healthcare Policy</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-health">🫀 Public Health</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-node fn-human">🧑 Lifestyle</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-human">Diet · Sleep · Stress</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-health">🫀 Health Outcomes</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-money">💰 Medical Costs</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-node fn-law">⚖️ Laws</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-money">Tax Policy</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-company">Corporate Behavior</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-human">🧑 Worker Rights</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node fn-health">🫀 Wellbeing</div>
+    </div>
+  </div>
+
+  <footer>DEPENDENCY MAP · SYSTEM INTERCONNECTION ANALYSIS · 2026</footer>
+
+</div>
+
+<script>
+  // Tooltip on hover for SVG nodes
+  const tooltip = document.getElementById('tooltip');
+  document.querySelectorAll('.node-group').forEach(node => {
+    node.addEventListener('mouseenter', (e) => {
+      tooltip.innerHTML = node.dataset.info || '';
+      tooltip.style.opacity = '1';
+    });
+    node.addEventListener('mousemove', (e) => {
+      tooltip.style.left = (e.clientX + 14) + 'px';
+      tooltip.style.top = (e.clientY - 10) + 'px';
+    });
+    node.addEventListener('mouseleave', () => {
+      tooltip.style.opacity = '0';
+    });
+  });
+</script>
+
+</body>
+</html>
